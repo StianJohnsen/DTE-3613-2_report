@@ -5,6 +5,7 @@
 
 \usepackage{hyperref}
 \usepackage{float}
+\usepackage{amsmath}
 
 \begin{document}
 \maketitle
@@ -30,21 +31,158 @@ by discussing the author's usage of artificial intelligence (AI) and by discussi
 
 
 \section{Background Theory}
-A brief and important theoretical foundation for understanding the project's methodology is presented. 
+A brief and important theoretical foundation for understanding the project's methodology follow. 
+
+The graphics rendering pipeline is devised of the crucial steps of vertex transformations, primitive assembly, rasterization and interpolation, as well as the fragment shader.
+
+\subsection*{Vertex Transformation}
+The first transformation converts the vertex from the model’s local coordinate system into the shared world coordinate system. This is done using the Model matrix $M$:
+\begin{equation*}
+    p_{world} = M \cdot p_{model}
+\end{equation*}
+The object's position, orientation and scale is used in this transformation 
+
+Next, all geometry is expressed relative to the camera using the View matrix $V$.
+This effectively moves the world so that the camera becomes the origin:
+\begin{equation*}
+    p_{view} = V \cdot p_{world}
+\end{equation*}
+
+The final vertex-space transformation applies either a perspective or orthographic Projection matrix $P$:
+\begin{equation*}
+    p_{clip} =  P \cdot p_{view}
+\end{equation*}
+% Perspective projection makes objects closer to the camera appear larger, whereas orthographic ignores distance and makes the whole picture flat.
+Perspective projection makes objects appear smaller as their distance from the camera increases. Orthographic projection removes this distance-based scaling, causing objects to appear at the same size regardless of depth, which results in a flat image.
+
+\subsection*{Primitive Assembly}
+This is where the Graphics Processing Unit (GPU) groups vertices and indices into triangles. 
+$3$ vertices makes up $1$ triangle and $4$ vertices with indices makes up $2$ triangles.
+
+
+\subsection*{Rasterization and Interpolation}
+The rasterizer converts each triangle into screen-space fragments (potential pixels).
+For each pixel the triangle covers, the rasterizer computes:
+\begin{itemize}
+    \item barycentric coordinates of that pixel inside the triangle
+    \item interpolated vertex attributes (normals, UVs, colors, positions, etc.)
+\end{itemize}
+This means the fragment shader receives smoothly interpolated values based on the triangle's vertices.
+
+
+\subsection*{Fragment Shader}
+While the vertex shader focuses only on transformation, the fragment shader computes the final color of each pixel.
+Typical operations include:
+\begin{itemize}
+    \item combining textures (Typically used for physical based rendering)
+    \item computing lighting (Phong, Blinn-Phong)
+    \item applying material properties
+    \item calculating shadows or reflections
+\end{itemize}
+
+\subsection*{Optional Shaders}
+
+Geometry shaders can add, modify, or remove primitives. 
+Tessellation shaders subdivide meshes to create finer detail. 
+Compute shaders run general-purpose parallel tasks outside the graphics pipeline.
 
 
 \section{Method}
-This section covers how the project is structured and gives an overview of how mesh generation is handled.
+
+This section describes the implementation approach used to build the application,
+covering architecture, procedural mesh generation, rendering, and physics
+integration. The system is developed in modern OpenGL using GLFW for window
+management, GLEW for function loading, and Bullet Physics for rigid-body
+simulation. The goal is to maintain a modular structure in which rendering,
+physics, input handling, and asset management remain separated into dedicated
+subsystems. Each part of the pipeline and its role in the application is
+presented in the following subsections.
 
 \subsection{Application Structure}
 
+The application follows a modular architecture built on top of OpenGL (GLEW) and
+GLFW, combined with the Bullet Physics engine for rigid-body simulation. The
+entry point (\texttt{main.cpp}) initializes a \texttt{Renderer} object, which
+encapsulates responsibilities related to OpenGL context creation, shader
+management, physics simulation, and the render loop. The Renderer owns the
+following major subsystems:
+\begin{itemize}
+    \item Input Manager — handles keyboard and mouse state via GLFW callbacks.
+    \item Camera System — provides both free-camera mode and an automatic
+          follow-camera.
+    \item Physics World — initializes Bullet and manages rigid bodies.
+    \item Track System — procedurally builds track segments using the
+          \texttt{TrackPiece} abstraction.
+\end{itemize}
 
-\subsection{Procedural Mesh-Generation}
+\subsection{System Architecture}
+
+Building on this structure, the rendering architecture is centered around the
+\texttt{Renderer} class, which owns the window, OpenGL context, camera, and all
+renderable objects. Meshes are constructed procedurally using mesh-generation
+utilities that produce vertex data and upload it to GPU buffers. Shader programs
+are loaded and cached by a lightweight \texttt{ShaderManager}. Bullet Physics is
+integrated by updating each object's model matrix from the simulation before
+issuing draw calls, keeping rendering and physics concerns cleanly separated.
+
+\subsection{Procedural Mesh Generation}
+
+Having established the system layout, the next component describes how geometry
+is generated. All meshes in the application are produced procedurally on the CPU
+and uploaded to the GPU using a common \texttt{Mesh} structure with interleaved
+vertex attributes and index buffers. Spheres are created from a latitude–
+longitude grid, while track boards are formed by sampling a centerline and
+generating the top surface, underside, sides, and railings. Additional obstacles
+such as walls, cylinders, and prisms are constructed from simple geometric
+formulas. This approach removes the need for external model files and ensures
+consistent, lightweight mesh construction.
+
+\subsection{Rendering and Shaders}
+
+After mesh creation, rendering is performed using a compact shader-management
+system. A \texttt{ShaderManager} loads and stores all GLSL programs. The main
+object shader applies model, view, and projection transformations and computes
+per-fragment lighting from multiple point lights, optionally combining the
+result with a diffuse texture. A separate skybox shader renders a cubemap by
+drawing a cube around the camera with modified depth behavior, producing an
+infinite background.
+
+\subsection{Physics Integration}
+
+With geometry and rendering in place, Bullet handles rigid-body physics.
+Initialization allocates a broadphase, dispatcher, collision configuration,
+constraint solver, and a discrete dynamics world with standard gravity. Static
+geometry such as tracks, rails, and obstacles is converted into triangle-mesh
+collision shapes, while dynamic spheres use \texttt{btSphereShape} bodies with
+tuned friction and restitution. Each frame, the physics world is stepped and the
+updated rigid-body transforms are synchronized back to their renderable models.
+A custom Bullet debug drawer provides wireframe visualization of collision
+shapes and contact points.
+
+\subsection{Track Building and Obstacles}
+
+The environment is assembled from modular \texttt{TrackPiece} objects. Each
+piece defines a sparse set of control points, which are interpolated using
+Catmull--Rom splines to form a smooth centerline. A parallel-transport frame
+(tangent, right, up) is computed along this path to guarantee smooth transitions
+between consecutive pieces. The resulting frames are used to generate renderable
+geometry, with \texttt{FlatBoardPiece} producing the main walkable surface and
+railings.
+
+Obstacles are placed procedurally along the track using the same local
+coordinate frame. Walls, cylinders, pyramids, and prisms are positioned between
+lanes in staggered patterns and incorporated both as renderable meshes and
+static Bullet collision bodies, ensuring consistent physical interaction.
 
 \subsection{Experimental Setup}
-While no experiment is conducted in this work, the hardware and software configuration is included to support reproducibility and to indicate the system requirements for running the project.
-The hardware setup is given in Table~\ref{tab:hardware}, the system software in Table~\ref{tab:system_software}, and the library versions in Table~\ref{tab:libraries}.
-% ------------------- Hardware Table -------------------
+
+While no experiment is conducted in this work, the hardware and software
+configuration is included to support reproducibility and to indicate system
+requirements for running the project. The hardware setup is given in
+Table~\ref{tab:hardware}, the system software in Table~\ref{tab:system_software},
+and the library versions in Table~\ref{tab:libraries}.
+
+
 \begin{table}[ht!]
 \centering
 \caption{Hardware Configuration}
@@ -100,6 +238,152 @@ SOIL2 & 1.3.0 \\
 \hline
 \end{tabular}
 \end{table}
+
+% tables omitted here (unchanged)
+
+\subsection*{Summary}
+
+The implementation follows a modular pipeline in which geometry is generated
+procedurally, rendered with programmable shaders, and simulated using Bullet
+rigid-body dynamics. Together, these components form an integrated system that
+supports real-time interaction, reproducible behaviour, and flexible extension
+for future development.
+
+% \section{Method}
+
+% This section describes the implementation approach used to build the application,
+% covering architecture, procedural mesh generation, rendering, and physics
+% integration. The system is developed in modern OpenGL using GLFW for window
+% management, GLEW for function loading, and Bullet Physics for rigid-body
+% simulation. The focus of the implementation is to maintain a modular structure
+% in which rendering, physics, input handling, and asset management remain
+% separated into dedicated subsystems. Each part of the pipeline and its role in
+% the overall application is presented in the following subsections.
+
+
+% \subsection{Application Structure}
+
+% The application follows a modular architecture built on top of OpenGL (GLEW) and GLFW
+% for window management, combined with the Bullet Physics engine for rigid-body simulation.
+% The entry point (\texttt{main.cpp}) initializes a \texttt{Renderer} object, which encapsulates
+% all responsibilities related to OpenGL context creation, shader management, physics simulation,
+% and the render loop. The Renderer owns the following major subsystems:
+% \begin{itemize}
+%     \item Input Manager — handles keyboard and mouse state and integrates with GLFW callbacks.
+%     \item Camera System — provides both free-camera mode and an automatic follow-camera.
+%     \item Physics World — initializes Bullet and manages rigid bodies.
+%     \item Track System — procedurally builds track segments using the TrackPiece abstraction.
+% \end{itemize}
+
+% % \subsection{Application Structure}
+
+% % % The rendering architecture is structured around a central Renderer class, which owns the
+% % % OpenGL context, window, camera, and all renderable objects. Meshes are constructed
+% % % procedurally using dedicated mesh creation utilities, which generate vertex data and upload it
+% % % to GPU buffers. Shader programs are loaded and compiled through a lightweight ShaderManager
+% % % that caches GLSL programs for later use. The Renderer integrates Bullet Physics by updating
+% % % each object’s model matrix from the physics simulation before issuing draw calls. This structure
+% % % keeps shader handling, geometry generation, and rendering responsibilities modular and clear.
+
+
+
+% % The application follows a modular architecture built on top of OpenGL (GLEW) and GLFW for window management, combined with the Bullet Physics engine for rigid-body simulation.
+% % The entry point (\texttt{main.cpp}) initializes a \texttt{Renderer object}, which encapsulates all responsibilities related to OpenGL context creation, shader management, physics simulation, and the render loop.
+% % The Renderer owns the following major subsystems:
+% % \begin{itemize}
+% %     \item Input Manager — handles keyboard and mouse state and integrates with GLFW callbacks.
+% %     \item Camera System — provides both free-camera mode and an automatic “follow-camera” that locks onto a moving sphere.
+% %     \item Physics World — initializes Bullet (broadphase, dispatcher, solver) and manages rigid bodies.
+% %     \item Track System — procedurally builds track segments using the TrackPiece abstraction.
+% % \end{itemize}
+
+
+% \subsection{System Architecture}
+
+% The rendering architecture is structured around a central Renderer class, which owns
+% the OpenGL context, window, camera, and all renderable objects. Meshes are constructed
+% procedurally using dedicated mesh creation utilities, which generate vertex data and 
+% upload it to GPU buffers. Shader programs are loaded and compiled through a lightweight
+% ShaderManager that caches GLSL programs for later use. The Renderer integrates Bullet
+% Physics by updating each object's model matrix from the physics simulation before
+% issuing draw calls. This structure keeps shader handling, geometry generation, and
+% rendering responsibilities modular and clear.
+
+% \subsection{Procedural Mesh Generation}
+% All geometry in the application is generated procedurally on the CPU and uploaded
+% to the GPU using a common \texttt{Mesh} structure with interleaved vertex
+% attributes and index buffers. A sphere is created from a latitude longitude
+% grid, while track boards are formed by sampling a centerline and constructing
+% their top surface, underside, sides, and optional railings. Additional obstacles
+% such as walls, cylinders, and prisms are produced using simple geometric
+% formulas. This approach removes the need for external model files and ensures
+% consistent, lightweight mesh construction.
+
+
+% \subsection{Rendering and Shaders}
+
+% Rendering is handled through a small shader-management system, where a
+% \texttt{ShaderManager} loads and stores all GLSL programs used by the
+% application. The object shader performs model, view, and projection
+% transformations and computes per-fragment lighting from multiple point lights,
+% optionally combining the result with a diffuse texture. All static objects,
+% dynamic objects, and debug geometry are drawn using this shader.
+
+% A separate skybox shader renders a cubemap by drawing a cube around the camera.
+% The translation component is removed from the view matrix, and the depth
+% function is adjusted so the skybox appears infinitely distant. Together, these
+% shaders provide the basic lighting and environment rendering used throughout the
+% application.
+
+
+% \subsection{Physics Integration}
+
+% Physics simulation is handled through the Bullet library, which is initialized
+% during the renderer setup by creating a broadphase, dispatcher, collision
+% configuration, constraint solver, and a discrete dynamics world with standard
+% gravity. All physical objects are represented as rigid bodies, and their
+% transforms are synchronized with the corresponding renderable models each
+% frame.
+
+% Static geometry such as track segments, walls, and obstacles is converted into
+% triangle-mesh collision shapes. These are added to the physics world with zero
+% mass, producing immovable surfaces that guide the spheres along the track.
+% Dynamic spheres are created as \texttt{btSphereShape} rigid bodies, each with
+% mass, friction, and restitution parameters tuned for stable rolling behaviour.
+
+% On every frame, the physics world is advanced using \texttt{stepSimulation},
+% and the updated Bullet transforms are converted back into \texttt{glm::mat4}
+% matrices for rendering. A custom Bullet debug drawer is also attached, allowing
+% wireframe collision shapes and contact information to be visualized directly in
+% the OpenGL scene.
+
+% \subsection{Track Building and Obstacles}
+
+% Track geometry is constructed from modular \texttt{TrackPiece} objects, each of
+% which defines its local path using a small set of control points. A dense,
+% smooth centerline is then generated using Catmull--Rom interpolation. Along this
+% path, a parallel-transport frame provides a consistent local coordinate system
+% (tangent, right, and up vectors), ensuring that consecutive pieces connect
+% smoothly without sudden twists.
+
+% Each track piece converts its smoothed path and local frames into renderable
+% geometry. Flat segments are implemented with \texttt{FlatBoardPiece}, which
+% builds a walkway mesh complete with side railings. The resulting meshes are also
+% converted into static Bullet collision shapes so that spheres can roll across
+% the surface.
+
+% Obstacles are placed procedurally along the track. Using the same local frames,
+% the system positions walls, cylinders, pyramids, and prisms at staggered
+% locations within the available lane width. Each obstacle is added both as a
+% renderable object and as a static collision body, enabling consistent physical
+% interaction as spheres roll down the course.
+
+
+% \subsection{Experimental Setup}
+% While no experiment is conducted in this work, the hardware and software configuration is included to support reproducibility and to indicate the system requirements for running the project.
+% The hardware setup is given in Table~\ref{tab:hardware}, the system software in Table~\ref{tab:system_software}, and the library versions in Table~\ref{tab:libraries}.
+% ------------------- Hardware Table -------------------
+
 
 \section{Result}
 \label{chap:result}
