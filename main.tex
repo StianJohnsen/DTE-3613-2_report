@@ -1,0 +1,130 @@
+\documentclass{article}
+\author{Stian Ellingsen Johnsen}
+\title{DTE-3613: Project}
+\date{\today}
+
+\usepackage{hyperref}
+\usepackage{float}
+
+\begin{document}
+\maketitle
+
+
+
+\begin{abstract}
+    [SUM UP THE ARTICLE]
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+The topic of computer graphics has wide areas of applications.
+The biggest ones are computer games and special effects in movies and tv.
+Furthermore, computer graphics are used in science and engineering for visualizing various problems.
+
+A marble run game is created, as to present the author's competence.
+
+This article presents the methodology for achieving the presented results and is concluded 
+by discussing the author's usage of artificial intelligence (AI) and by discussing the next step in developing the project.   
+
+
+\section{Background Theory}
+A brief and important theoretical foundation for understanding the project's methodology is presented. 
+
+
+\section{Method}
+This section covers how the project is structured and gives an overview of how mesh generation is handled.
+
+\subsection{Application Structure}
+
+
+\subsection{Procedural Mesh-Generation}
+
+\subsection{Experimental Setup}
+While no experiment is conducted in this work, the hardware and software configuration is included to support reproducibility and to indicate the system requirements for running the project.
+The hardware setup is given in Table~\ref{tab:hardware}, the system software in Table~\ref{tab:system_software}, and the library versions in Table~\ref{tab:libraries}.
+% ------------------- Hardware Table -------------------
+\begin{table}[ht!]
+\centering
+\caption{Hardware Configuration}
+\label{tab:hardware}
+\begin{tabular}{ll}
+\hline
+\textbf{Component} & \textbf{Specification} \\
+\hline
+CPU & AMD Ryzen 7 7840HS @ 3.80\,GHz \\
+Integrated GPU & AMD Radeon 780M \\
+Discrete GPU & NVIDIA GeForce RTX 4060 Laptop \\
+Memory & 32\,GB DDR5 RAM \\
+Storage & NVMe PCIe 4.0 SSD \\
+System Architecture & 64-bit OS, x64-based processor \\
+\hline
+\end{tabular}
+\end{table}
+
+% ------------------- System Software Table -------------------
+\begin{table}[ht!]
+\centering
+\caption{System Software Configuration}
+\label{tab:system_software}
+\begin{tabular}{ll}
+\hline
+\textbf{Component} & \textbf{Version / Description} \\
+\hline
+Operating System & Windows 11 Pro (Version 24H2), Build 26100.7171 \\
+Compiler & MSVC 17.11.35208.52 \\
+Debugger & CDB (Windows Debugger) \\
+Build System & CMake 3.30.5 (Qt) \\
+Build Generator & Ninja \\
+Package Manager & vcpkg \\
+\hline
+\end{tabular}
+\end{table}
+
+% ------------------- Libraries Table -------------------
+\begin{table}[ht!]
+\centering
+\caption{Library Versions (vcpkg)}
+\label{tab:libraries}
+\begin{tabular}{ll}
+\hline
+\textbf{Library} & \textbf{Version} \\
+\hline
+OpenGL & Windows OpenGL package (2022-12-04) \\
+GLFW & 3.4 \\
+GLEW & 2.2.0 \\
+GLM & 1.0.2 \\
+Bullet Physics & 3.25 \\
+SOIL2 & 1.3.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Result}
+\label{chap:result}
+This section presents screenshots of various geometric objects, along with screenshots of a complete, minimal track.
+
+\section{Discussion}
+
+\subsection{AI Usage}
+The main usage of AI has been
+
+
+\subsection{Future Work}
+Seen in chapter \ref{chap:result}, the presented track is bland in both geometry and color. Making a more exciting track is one of the main areas of improvement   
+
+
+A considerable amount of time was spent on trying to make a continuous track for the game.
+At this current time, this has not yet been accomplished. One improvement can thus be to create stitched tracks, as a compromise.
+
+Increasing the project's user experience can be done by implementing a GUI, with a library such as, IMGUI.
+
+
+Smaller improvements can be adding speed increasing areas, or having particle effects,such as confetti when the player wins or flames and smoke from a burner placed on the side of the track.
+
+
+% \section{Conclusion }
+
+
+\end{document}
